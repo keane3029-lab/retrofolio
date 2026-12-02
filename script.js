@@ -1291,21 +1291,25 @@ function startBuilder() {
     ui.builder.classList.toggle('show-preview');
     modeBtn.textContent = ui.builder.classList.contains('show-preview') ? 'Edit Mode' : 'Live Preview';
   });
-  $('#login-btn').addEventListener('click', async () => {
-    try {
-      const f = await firebaseApp();
-      // redirect instead of popup: popups fail when the browser blocks storage between this site and firebaseapp.com
-      await f.authMod.signInWithRedirect(f.auth, new f.authMod.GoogleAuthProvider());
-    } catch (err) { flash(err.message); }
-  });
-  // finish a sign-in that just came back from google
+  $('#login-btn').addEventListener('click', startSignIn);
+  // finish a sign-in that just came back from google, and say so, so a return trip doesn't look like a failed sign in
   firebaseApp()
     .then((f) => f.authMod.getRedirectResult(f.auth))
+    .then((result) => { if (result && result.user) flash('signed in as ' + (result.user.email || 'your account')); })
     .catch((err) => { if (err && err.message) flash(err.message); });
   watchAuth();
   renderTabs();
   renderBody();
   renderOS(ui.preview, draft);
+}
+
+// one place for sign in, used by the top bar button and the My Account tab
+async function startSignIn() {
+  try {
+    const f = await firebaseApp();
+    // redirect instead of popup: popups fail when the browser blocks storage between this site and firebaseapp.com
+    await f.authMod.signInWithRedirect(f.auth, new f.authMod.GoogleAuthProvider());
+  } catch (err) { flash(err.message); }
 }
 
 async function watchAuth() {
@@ -1315,8 +1319,8 @@ async function watchAuth() {
   } catch (err) { /* not configured yet, the publish tab explains */ }
 }
 
-const TABS = [['templates', 'Templates'], ['profile', 'Profile & Boot'], ['theme', 'Theme'], ['items', 'Desktop Items'], ['commands', 'Commands'], ['publish', 'Publish']];
-const VIEWS = { templates: viewTemplates, profile: viewProfile, theme: viewTheme, items: viewItems, commands: viewCommands, publish: viewPublish };
+const TABS = [['templates', 'Templates'], ['profile', 'Profile & Boot'], ['theme', 'Theme'], ['items', 'Desktop Items'], ['commands', 'Commands'], ['publish', 'Publish'], ['account', 'My Account']];
+const VIEWS = { templates: viewTemplates, profile: viewProfile, theme: viewTheme, items: viewItems, commands: viewCommands, publish: viewPublish, account: viewAccount };
 
 function renderTabs() {
   ui.tabs.textContent = '';
@@ -1578,6 +1582,40 @@ function instantUrl() {
   const hash = encodeShare(sanitizeConfig(draft));
   if (hash.length > LIMITS.shareChars) throw new Error('too big to share as a link. trim it down');
   return location.origin + '/#data=' + hash;
+}
+
+// shows which account this browser is signed in as, with sign in, refresh and sign out
+function viewAccount(host) {
+  const box = el('div', { class: 'col' });
+  const paint = async () => {
+    box.textContent = '';
+    try {
+      const f = await firebaseApp();
+      const user = f.auth.currentUser;
+      if (!user) {
+        box.append(
+          el('p', { class: 'dim', text: 'you are not signed in. sign in once and it should stick.' }),
+          btn('Sign in with Google', startSignIn),
+        );
+        return;
+      }
+      box.append(
+        el('div', { class: 'row', text: 'signed in as ' + (user.email || user.displayName || 'unknown') }),
+        el('div', { class: 'row dim', text: 'account id ' + user.uid }),
+        el('div', { class: 'row-wrap' },
+          btn('Refresh status', () => paint()),
+          btn('Sign out', async () => {
+            try { await f.authMod.signOut(f.auth); flash('signed out'); } catch (err) { flash(err.message); }
+            paint();
+          }),
+        ),
+      );
+    } catch (err) {
+      box.append(el('p', { class: 'dim', text: err.message }));
+    }
+  };
+  host.append(el('h3', { text: 'My Account' }), box);
+  paint();
 }
 
 function viewPublish(host) {
