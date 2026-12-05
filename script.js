@@ -20,7 +20,7 @@ const MAIN_HOSTS = ['retrofolio.app', 'www.retrofolio.app', 'retrofolio.duckdns.
 const DRAFT_KEY = 'retrofolio:draft';
 const CNAME_TARGET = 'cname.retrofolio.app';
 const FB_VERSION = '10.12.2';
-const APP_CHECK_SITE_KEY = '6LdTvjEuAAAAAPUhspYVP5iSu1dLt-v1LNuvrI6t';  // reCAPTCHA Enterprise (Fraud Defense) site key, public
+const APP_CHECK_SITE_KEY = '6LdW6D8uAAAAAKBnO3V3SKCi1tO6L0nxENKnetq-';  // reCAPTCHA Enterprise (Fraud Defense) site key, public
 const GRID_BG = 'linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px)';
 // paste your firebase web config here. these values are public, security comes from the rules.
 // auth runs on this site's own domain (proxied to firebase in vercel.json) so chrome doesn't block the sign-in storage
